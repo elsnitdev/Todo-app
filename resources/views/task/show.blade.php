@@ -33,7 +33,14 @@
 
                     <div class="mt-4 d-flex justify-content-end">
                         <a href="{{ route('tasks.edit', $task->id) }}" class="btn btn-warning me-2">✏️ Sửa</a>
-                        <button class="btn btn-danger">🗑 Xóa</button>
+                        <form action="{{ route('tasks.destroy', $task->id) }}" method="POST" style="display: inline-block"
+                            onsubmit="return confirm('do you sure to delete this task ?')">
+                            @csrf
+                            @method('DELETE')
+
+
+                            <button class="btn btn-sm btn-danger">Xóa</button>
+                        </form>
                     </div>
                 </div>
             </div>

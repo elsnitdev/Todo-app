@@ -1,5 +1,6 @@
 @extends('task.layout')
 
+
 @section('content')
     @if (session('success'))
         <div class="alert alert-success alert-dismissible fade show" role="alert">
@@ -16,12 +17,58 @@
             <a href="{{ route('tasks.create') }}" class="btn btn-sm btn-primary">+ Thêm Task</a>
         </div>
         <div class="card-body">
+            <form method="GET" action="{{ route('tasks.index') }}" class="row g-2 mb-3">
+                {{-- Tìm kiếm --}}
+                <div class="col-md-4">
+                    <input type="text" name="q" class="form-control" placeholder="Tìm theo tên công việc..."
+                        value="{{ request('q') }}">
+                </div>
+
+                {{-- Lọc theo trạng thái --}}
+                <div class="col-md-3">
+                    <select name="status" class="form-select">
+                        <option value="">-- Tất cả trạng thái --</option>
+                        <option value="0" {{ request('status') === '0' ? 'selected' : '' }}>
+                            Has not started yet
+                        </option>
+                        <option value="1" {{ request('status') === '1' ? 'selected' : '' }}>
+                            In progress
+                        </option>
+                        <option value="2" {{ request('status') === '2' ? 'selected' : '' }}>
+                            Completed
+                        </option>
+                    </select>
+                </div>
+
+                {{-- Sắp xếp theo ngày --}}
+                <div class="col-md-3">
+                    <select name="sort" class="form-select">
+                        <option value="">-- Sắp xếp theo ngày tạo --</option>
+                        <option value="newest" {{ request('sort') === 'newest' ? 'selected' : '' }}>
+                            Mới nhất
+                        </option>
+                        <option value="oldest" {{ request('sort') === 'oldest' ? 'selected' : '' }}>
+                            Cũ nhất
+                        </option>
+                    </select>
+                </div>
+
+                {{-- Buttons --}}
+                <div class="col-md-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary w-100">
+                        Lọc
+                    </button>
+                </div>
+            </form>
+
             <table class="table table-hover align-middle">
                 <thead>
                     <tr>
                         <th>#</th>
                         <th>Công việc</th>
                         <th>Hạn chót</th>
+                        <th>Thời gian tạo</th>
+                        <th>Người tạo</th>
                         <th>Trạng thái</th>
                         <th class="text-end">Hành động</th>
                     </tr>
@@ -29,29 +76,47 @@
                 <tbody>
                     <!-- Demo static -->
                     @forelse ($tasks as $task)
+                        @php
+                            $statusMap = [
+                                0 => ['text' => 'Has not started yet', 'class' => 'secondary'],
+                                1 => ['text' => 'In progress', 'class' => 'warning text-dark'],
+                                2 => ['text' => 'Completed', 'class' => 'success'],
+                            ];
+
+                            $currentStatus = $statusMap[$task->status] ?? [
+                                'text' => 'Unknown',
+                                'class' => 'dark',
+                            ];
+                        @endphp
                         <tr>
                             <td>{{ $task->id }}</td>
                             <td>{{ $task->title }}</td>
                             <td>{{ $task->due_date }}</td>
+                            <td>{{ $task->created_at->format('Y-m-d') }}</td>
+                            <td>{{ $task->user->name }}</td>
+
                             <td>
-                                @switch($task->status)
-                                    @case(0)
-                                        <span class="badge bg-secondary">Has not started yet</span>
-                                    @break
+                                <div class="dropdown">
+                                    <button class="btn btn-sm btn-outline-{{ $currentStatus['class'] }} dropdown-toggle"
+                                        data-bs-toggle="dropdown">
+                                        {{ $currentStatus['text'] }}
+                                    </button>
 
-                                    @case(1)
-                                        <span class="badge bg-warning text-dark">In progress</span>
-                                    @break
+                                    <ul class="dropdown-menu">
+                                        @foreach ($statusMap as $status => $info)
+                                            @if ($status !== $task->status)
+                                                <li>
+                                                    <a class="dropdown-item change-status" href="#"
+                                                        data-status="{{ $status }}"
+                                                        data-task-id="{{ $task->id }}">
+                                                        {{ $info['text'] }}
+                                                    </a>
+                                                </li>
+                                            @endif
+                                        @endforeach
+                                    </ul>
+                                </div>
 
-                                    @case(2)
-                                        <span class="badge bg-success">Completed</span>
-                                    @break
-
-                                    @default
-                                        <span class="badge bg-dark">Unknown</span>
-                                @endswitch
-
-                                {{-- <span class="badge bg-warning">{{ $task->status }}</span> --}}
                             </td>
                             <td class="text-end">
                                 <a href="{{ route('tasks.show', $task->id) }}"
@@ -68,15 +133,18 @@
                                 </form>
                             </td>
                         </tr>
-                        @empty
-                            <tr>
-                                <td> there have no task</td>
-                            </tr>
-                        @endforelse ($tasks as $task)
+                    @empty
+                        <tr>
+                            <td> there have no task</td>
+                        </tr>
+                    @endforelse ($tasks as $task)
 
 
-                    </tbody>
-                </table>
+                </tbody>
+            </table>
+            <div>
+                {{ $tasks->links('vendor.pagination.bootstrap-5') }}
             </div>
         </div>
-    @endsection
+    </div>
+@endsection

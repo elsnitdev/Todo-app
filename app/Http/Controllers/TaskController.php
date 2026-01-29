@@ -13,9 +13,31 @@ class TaskController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $tasks = Task::all();
+        $query = Task::query();
+        //search
+        if ($request->filled('q')) {
+            $query->where('title', 'like', '%' . $request->q . '%')
+                ->orWhere('description', 'like', '%' . $request->q . '%');
+        }
+        //status
+        if ($request->filled('status') && in_array($request->status, [
+            Task::NOT_STARTED,
+            Task::IN_PROGRESS,
+            Task::COMPLETED
+        ])) {
+            $query->where('status', $request->status);
+        }
+        //order by time
+        if ($request->sort === 'newest') {
+            $query->orderBy('created_at', 'desc');
+        } elseif ($request->sort === 'oldest') {
+            $query->orderBy('created_at', 'asc');
+        } else {
+            $query->latest();
+        }
+        $tasks = $query->with('user')->paginate(10)->withQueryString();
         return view('task.index', compact('tasks'));
         //
     }
@@ -84,5 +106,20 @@ class TaskController extends Controller
         $task = Task::findOrFail($id)->delete();
         return redirect()->route('tasks.index')->with('success', 'Delete task successfully');
         //
+    }
+    public function updateStatus(Request $request, $id)
+    {
+        $validate = $request->validate([
+            'status' => 'required|in  0,1,2'
+        ]);
+        $task = Task::findOrFail($id);
+        $task->update([
+            'status' => $validate['status']
+        ]);
+        return response()->json([
+            'success' => true,
+            'message' => 'update status complete',
+            'status' => $task->status,
+        ]);
     }
 }
